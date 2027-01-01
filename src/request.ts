@@ -1,22 +1,6 @@
+import { FeedspringError } from './error.js'
+
 export const API_URL = 'https://api.feedspring.com/graphql'
-
-export type ErrorCode =
-  | 'feed_not_found'
-  | 'feed_not_active'
-  /** The feed has a list of domains and this page is not on it. */
-  | 'origin_not_allowed'
-  | 'views_limit_reached'
-  | 'query_too_complex'
-  | 'internal_error'
-  /** The public key belongs to a feed of another source. */
-  | 'feed_type_mismatch'
-  // Any other code of the API, or `http_<status>`.
-  | (string & {})
-
-export interface FeedspringError {
-  code: ErrorCode
-  message: string
-}
 
 export type Result<T> =
   { data: T; error?: undefined } | { data?: undefined; error: FeedspringError }
@@ -26,48 +10,70 @@ export interface RequestOptions {
   apiUrl?: string
 }
 
+const fail = (...args: ConstructorParameters<typeof FeedspringError>) => ({
+  error: new FeedspringError(...args),
+})
+
+// Never rejects: every failure is an `error` of the result.
 const send = async <T>(
   url: string,
   query: string,
   variables: Record<string, unknown>
 ): Promise<Result<T>> => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables }),
-  })
+  let response: Response
 
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables }),
+    })
+  } catch (cause) {
+    return fail('network_error', 'Failed to reach the Feedspring API', {
+      cause,
+    })
+  }
+
+  const { status } = response
   let body: {
     data?: T | null
     errors?: { message: string; extensions?: { code?: string } }[]
-  }
+  } | null
 
   try {
     body = await response.json()
-  } catch {
-    throw new Error(
-      `Feedspring API returned an invalid response (${response.status})`
-    )
+  } catch (cause) {
+    // Reading the body fails too when the connection breaks in the middle.
+    return cause instanceof SyntaxError
+      ? fail(
+          'invalid_response',
+          'Feedspring API returned an invalid response',
+          {
+            status,
+            cause,
+          }
+        )
+      : fail('network_error', 'Failed to read the response', { status, cause })
   }
 
-  if (body.errors?.length) {
+  if (body?.errors?.length) {
     const [first] = body.errors
 
-    return {
-      error: {
-        code: first.extensions?.code ?? 'unknown_error',
-        message: first.message,
-      },
-    }
+    return fail(first.extensions?.code ?? 'unknown_error', first.message, {
+      status,
+    })
   }
 
-  if (!response.ok || !body.data) {
-    return {
-      error: {
-        code: `http_${response.status}`,
-        message: `Request failed (${response.status})`,
-      },
-    }
+  if (!response.ok) {
+    return fail(`http_${status}`, `Request failed (${status})`, { status })
+  }
+
+  if (!body?.data) {
+    return fail(
+      'invalid_response',
+      'Feedspring API returned an invalid response',
+      { status }
+    )
   }
 
   return { data: body.data }
@@ -83,7 +89,7 @@ const cache = new Map<string, Promise<Result<unknown>>>()
  * nothing is retried on its own: a view may be counted although its response
  * got lost.
  *
- * Errors of the API resolve to `{ error }`. Network failures reject.
+ * Errors of the API and network failures resolve to `{ error }`.
  */
 export const request = <T = any>(
   query: string,
@@ -97,8 +103,7 @@ export const request = <T = any>(
     pending = send<T>(apiUrl, query, variables)
     cache.set(key, pending)
 
-    const forget = () => cache.delete(key)
-    pending.then((result) => result.error && forget(), forget)
+    pending.then((result) => result.error && cache.delete(key))
   }
 
   return pending as Promise<Result<T>>

@@ -14,7 +14,9 @@ import { createClient } from '@feedspring/sdk'
 const feedspring = createClient({ publicKey: 'YOUR_PUBLIC_KEY' })
 const { data, error } = await feedspring.getInstagramFeed()
 
-if (data) {
+if (error) {
+  console.error(error)
+} else {
   for (const post of data.posts.nodes) console.log(post.url, post.caption)
 }
 ```
@@ -24,7 +26,9 @@ Without a bundler:
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@feedspring/sdk@0"></script>
 <script>
-  Feedspring.createClient({ publicKey: 'YOUR_PUBLIC_KEY' }).getInstagramFeed()
+  Feedspring.createClient({ publicKey: 'YOUR_PUBLIC_KEY' })
+    .getInstagramFeed()
+    .then(({ data, error }) => console.log(error ?? data))
 </script>
 ```
 
@@ -57,7 +61,19 @@ const { data, error } = await feedspring.request(`
 
 ## Errors
 
-An error of the API is returned as `{ error: { code, message } }`. A network failure rejects.
+Nothing is thrown when the API or the network fails: the result has an `error` instead of `data`, so check it first.
+
+```js
+const { data, error } = await feedspring.getInstagramFeed()
+
+if (error) {
+  error.code // 'origin_not_allowed'
+  error.message // what happened
+  error.status // HTTP status, if a response has arrived
+}
+```
+
+`error` is a `FeedspringError`, which extends `Error`. Throw it if you prefer exceptions.
 
 | `code` | Meaning |
 | --- | --- |
@@ -66,6 +82,10 @@ An error of the API is returned as `{ error: { code, message } }`. A network fai
 | `origin_not_allowed` | The page is not on the domain list of the feed |
 | `views_limit_reached` | The views of your plan are used up |
 | `feed_type_mismatch` | The feed has another source than the method you called |
+| `network_error` | The API could not be reached, or the connection broke |
+| `invalid_response` | The response is not what a GraphQL API sends |
+
+Other codes of the API are passed on as they are. A failed HTTP response without one is `http_<status>`.
 
 ## Views
 

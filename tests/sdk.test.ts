@@ -73,20 +73,53 @@ it('returns the errors of the API and does not keep them', async () => {
   const result = await client.getInstagramFeed()
   await client.getInstagramFeed()
 
-  expect(result.error).toEqual({
+  expect(result.error).toBeInstanceOf(sdk.FeedspringError)
+  expect(result.error).toMatchObject({
+    name: 'FeedspringError',
     code: 'origin_not_allowed',
     message: 'Origin is not allowed',
+    status: 200,
   })
   expect(fetchMock).toHaveBeenCalledTimes(2)
 })
 
-it('rejects on a network failure and tries again next time', async () => {
-  fetchMock.mockRejectedValueOnce(new Error('offline'))
+it('returns a network failure and tries again next time', async () => {
+  const cause = new TypeError('Failed to fetch')
+  fetchMock.mockRejectedValueOnce(cause)
   const client = sdk.createClient({ publicKey: 'a' })
 
-  await expect(client.getInstagramFeed()).rejects.toThrow('offline')
+  const { error } = await client.getInstagramFeed()
 
+  expect(error).toMatchObject({ code: 'network_error', cause })
+  expect(error?.status).toBeUndefined()
   expect((await client.getInstagramFeed()).data).toBeDefined()
+})
+
+it.each([
+  ['not JSON', 200, new SyntaxError(), 'invalid_response'],
+  ['a broken connection', 200, new TypeError(), 'network_error'],
+])('tells %s apart', async (_, status, failure, code) => {
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    status,
+    json: () => Promise.reject(failure),
+  })
+
+  const { error } = await sdk.request('query', {})
+
+  expect(error).toMatchObject({ code, status, cause: failure })
+})
+
+it.each([
+  [502, {}, 'http_502'],
+  [200, null, 'invalid_response'],
+  [200, {}, 'invalid_response'],
+])('returns %i with the body %j as %s', async (status, body, code) => {
+  fetchMock.mockImplementationOnce(() => reply(body, status))
+
+  const { error } = await sdk.request('query', {})
+
+  expect(error).toMatchObject({ code, status })
 })
 
 it('tells a feed of another source apart', async () => {

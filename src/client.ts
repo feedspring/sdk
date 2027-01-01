@@ -1,3 +1,4 @@
+import { FeedspringError } from './error.js'
 import {
   dribbbleQuery,
   googleReviewsQuery,
@@ -57,15 +58,17 @@ export const createClient = ({ publicKey, ...options }: ClientOptions) => {
     const { feed } = result.data
 
     if (!feed) {
-      return { error: { code: 'feed_not_found', message: 'Feed not found' } }
+      return {
+        error: new FeedspringError('feed_not_found', 'Feed not found'),
+      }
     }
 
     if (feed.__typename !== typename) {
       return {
-        error: {
-          code: 'feed_type_mismatch',
-          message: `The feed is ${feed.__typename}, not ${typename}`,
-        },
+        error: new FeedspringError(
+          'feed_type_mismatch',
+          `The feed is ${feed.__typename}, not ${typename}`
+        ),
       }
     }
 
