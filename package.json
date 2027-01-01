@@ -1,6 +1,6 @@
 {
   "name": "@feedspring/sdk",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Load Feedspring feeds in the browser",
   "license": "MIT",
   "type": "module",
