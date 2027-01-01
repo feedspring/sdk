@@ -26,9 +26,9 @@
   "homepage": "https://www.feedspring.co/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/feedspring/feedspring-sdk.git"
+    "url": "git+https://github.com/feedspring/sdk.git"
   },
-  "bugs": "https://github.com/feedspring/feedspring-sdk/issues",
+  "bugs": "https://github.com/feedspring/sdk/issues",
   "author": {
     "name": "Feedspring",
     "url": "https://www.feedspring.co/"
