@@ -1,0 +1,64 @@
+{
+  "name": "@feedspring/sdk",
+  "version": "0.0.0",
+  "description": "Load Feedspring feeds in the browser",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "unpkg": "./dist/feedspring.js",
+  "jsdelivr": "./dist/feedspring.js",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://www.feedspring.co/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/feedspring/feedspring-sdk.git"
+  },
+  "bugs": "https://github.com/feedspring/feedspring-sdk/issues",
+  "author": {
+    "name": "Feedspring",
+    "url": "https://www.feedspring.co/"
+  },
+  "keywords": [
+    "feedspring",
+    "sdk",
+    "instagram",
+    "tiktok",
+    "dribbble",
+    "google-reviews"
+  ],
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "codegen": "graphql-codegen --config codegen.ts && prettier --write src/queries.generated.ts",
+    "schema:update": "curl -sSf https://api.feedspring.com/graphql/schema.graphql -o schema.graphql",
+    "changeset": "changeset",
+    "release": "pnpm build && changeset publish"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@graphql-codegen/cli": "^8.0.1",
+    "@graphql-codegen/typescript-operations": "^7.0.5",
+    "graphql": "^17.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
