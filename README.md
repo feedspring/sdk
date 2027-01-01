@@ -59,6 +59,24 @@ const { data, error } = await feedspring.request(`
 `)
 ```
 
+A single request needs no client. `request` is the same, only you pass the public key yourself:
+
+```js
+import { request } from '@feedspring/sdk'
+
+const query = `
+  query ($publicKey: String!) {
+    feed(publicKey: $publicKey) {
+      ... on InstagramFeedData {
+        posts { nodes { url } }
+      }
+    }
+  }
+`
+
+const { data, error } = await request(query, { publicKey: 'YOUR_PUBLIC_KEY' })
+```
+
 ## Errors
 
 Nothing is thrown when the API or the network fails: the result has an `error` instead of `data`, so check it first.
