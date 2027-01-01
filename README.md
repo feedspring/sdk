@@ -91,10 +91,6 @@ Other codes of the API are passed on as they are. A failed HTTP response without
 
 Every successful request counts as a view of your plan. Identical calls share one request until the page is reloaded.
 
-## Browser only
-
-The SDK is made for browsers. A server does not send an `Origin`, so a feed with a domain list refuses it, and a page built once would count one view for all of its visitors.
-
 ## Development
 
 ```bash
